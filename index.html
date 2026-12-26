@@ -1463,13 +1463,24 @@
 
       async function pushIceCandidate(callId, role, candidate) {
         if (firebaseAuthBlocked || !candidate) return;
-        const candidateObj = candidate.toJSON ? candidate.toJSON() : candidate;
+        const candidateObj = candidate.toJSON
+          ? candidate.toJSON()
+          : {
+              candidate: candidate.candidate,
+              sdpMid: candidate.sdpMid,
+              sdpMLineIndex: candidate.sdpMLineIndex
+            };
         const candidateKey = `${role}_${hashPassword(JSON.stringify(candidateObj))}_${Date.now().toString(36)}`;
         await fetch(`${FIREBASE_DB_URL}/vexora/calls/${encodeURIComponent(callId)}/candidates/${candidateKey}.json`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ role, candidate: candidateObj })
         });
+      }
+
+      function serializeSessionDescription(desc) {
+        if (!desc) return null;
+        return desc.toJSON ? desc.toJSON() : { type: desc.type, sdp: desc.sdp };
       }
 
       function createRtcConnection(callId, role) {
@@ -1614,7 +1625,7 @@
           await rtcPeer.setRemoteDescription(new RTCSessionDescription(callData.offer));
           const answer = await rtcPeer.createAnswer();
           await rtcPeer.setLocalDescription(answer);
-          await sendCallSignal(cid, { answer: answer.toJSON(), status: 'connected' });
+          await sendCallSignal(cid, { answer: serializeSessionDescription(answer), status: 'connected' });
 
           toggleMuteBtn.classList.remove('hidden');
           callStatus.textContent = 'Разговор';
@@ -1663,7 +1674,7 @@
         }
 
         if (firebaseAuthBlocked) {
-          callStatus.textContent = 'Firebase недоступен (401/403)';
+          callStatus.textContent = 'Firebase вернул 401/403 — откройте Rules для vexora/calls';
           return;
         }
 
@@ -1683,7 +1694,7 @@
               from: currentUser,
               to: activePeer,
               status: 'ringing',
-              offer: offer.toJSON(),
+              offer: serializeSessionDescription(offer),
               createdAt: Date.now()
             })
           });
