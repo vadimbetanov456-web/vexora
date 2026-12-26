@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vexora Мессенджер</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: #f4f6f9;
+      color: #0c2b54;
+    }
+    .vexora-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .vexora-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .vexora-scroll::-webkit-scrollbar-track { background: transparent; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(24px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .page-animate { animation: fadeSlideUp 0.25s ease-out; }
+    .notif-animate { animation: slideInRight 0.25s ease-out; }
+    .msg-animate { animation: fadeSlideUp 0.2s ease-out; }
+
+    /* Автоматическая адаптация под телефон / планшет / ПК */
+    body[data-device="phone"] #pageHome {
+      grid-template-columns: 1fr;
+    }
+    body[data-device="tablet"] #pageHome {
+      grid-template-columns: 250px 1fr;
+    }
+    body[data-device="tablet"] #mainShell {
+      max-width: 960px;
+    }
+    body[data-device="phone"] #callModal .call-avatar-box {
+      width: 7rem;
+      height: 7rem;
+    }
+  </style>
+</head>
+<body class="h-dvh flex flex-col overflow-hidden">
+
+  <!-- ==================== ЭКРАН АВТОРИЗАЦИИ / РЕГИСТРАЦИИ ==================== -->
+  <div id="authScreen" class="fixed inset-0 z-40 bg-[#f4f6f9] flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-3xl border border-[#dde3ec] shadow-xl p-8 space-y-6">
+      <div class="flex flex-col items-center gap-2">
+        <svg viewBox="0 0 360 80" class="w-56 h-auto" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="VEXORA">
+          <path d="M18 18 L44 64 L70 18" stroke="#0c2b54" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M90 32 C90 21 100 18 112 18 H128 M90 41 H124 M90 50 C90 61 100 64 112 64 H128" stroke="#0c2b54" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M148 18 L184 64 M184 18 L148 64" stroke="#0c2b54" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="222" cy="41" r="23" stroke="#0c2b54" stroke-width="5.5"/>
+          <path d="M266 64 V18 H286 C298 18 304 25 304 33 C304 41 298 46 286 46 H266 M288 46 L305 64" stroke="#0c2b54" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M318 64 L338 18 L358 64" stroke="#0c2b54" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p class="text-xs text-[#5a6b82]">Облачная синхронизация • Чаты • Уведомления</p>
+      </div>
+
+      <div class="grid grid-cols-2 bg-[#f1f3f6] p-1 rounded-xl text-sm font-semibold">
+        <button id="tabLogin" type="button" class="py-2 rounded-lg bg-white text-[#0c2b54] shadow-sm transition">Вход</button>
+        <button id="tabRegister" type="button" class="py-2 rounded-lg text-[#5a6b82] transition">Регистрация</button>
+      </div>
+
+      <form id="authForm" class="space-y-3">
+        <div id="nickFieldWrap" class="hidden">
+          <label class="block text-xs font-semibold text-[#5a6b82] mb-1">Никнейм (отображаемое имя)</label>
+          <input id="authNickname" type="text" placeholder="Например, Вадим"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#f4f6f9] border border-[#dde3ec] text-sm outline-none focus:border-[#0c2b54]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#5a6b82] mb-1">Юзернейм (@username)</label>
+          <input id="authUsername" type="text" required placeholder="Например, omg"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#f4f6f9] border border-[#dde3ec] text-sm outline-none focus:border-[#0c2b54]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#5a6b82] mb-1">Пароль</label>
+          <input id="authPassword" type="password" required placeholder="Введите пароль"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[#f4f6f9] border border-[#dde3ec] text-sm outline-none focus:border-[#0c2b54]" />
+        </div>
+
+        <div id="authError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+
+        <button id="authSubmitBtn" type="submit"
+          class="w-full py-2.5 rounded-xl bg-[#0c2b54] hover:bg-[#143d73] text-white text-sm font-bold transition shadow-sm">
+          Войти
+        </button>
+      </form>
+
+      <div class="text-center text-[11px] text-[#7b8a9e] pt-1">
+        Демо-аккаунт: <span class="font-semibold text-[#0c2b54]">@admin</span> / <span class="font-semibold text-[#0c2b54]">1234</span><br />
+        Разработчики: <span class="font-semibold text-[#0c2b54]">TheInvisibleEnder</span> &amp; <span class="font-semibold text-[#0c2b54]">omagatpocobrom</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ВСПЛЫВАЮЩЕЕ УВЕДОМЛЕНИЕ ОТ БОТА ==================== -->
+  <div id="notifBanner"
+    class="fixed top-4 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] bg-white border border-[#dde3ec] rounded-2xl shadow-2xl p-4 hidden notif-animate">
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5 font-bold text-sm text-[#0c2b54]">
+          <span>🔔</span>
+          <span>Новое уведомление</span>
+        </div>
+        <div id="notifFrom" class="text-xs text-[#5a6b82] mt-1">От: Vexora Bot✅</div>
+        <div id="notifText" class="text-xs text-[#0c2b54] mt-1 break-words">Зайди в чат, сейчас...</div>
+      </div>
+      <button id="notifCloseBtn" type="button" class="text-rose-500 hover:text-rose-600 font-bold text-base leading-none shrink-0">✕</button>
+    </div>
+    <div class="mt-2.5 flex justify-end">
+      <button id="notifGoBtn" type="button" class="text-xs font-semibold text-[#0c2b54] underline hover:text-blue-600">
+        Перейти
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== ВСПЛЫВАЮЩЕЕ УВЕДОМЛЕНИЕ О ВХОДЯЩЕМ ЗВОНКЕ ==================== -->
+  <div id="incomingCallNotif"
+    class="fixed top-16 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] bg-white border border-[#dde3ec] rounded-2xl shadow-2xl p-4 hidden notif-animate">
+    <div class="flex items-center gap-3">
+      <div id="incCallAvatar" class="w-11 h-11 rounded-full overflow-hidden bg-[#0c2b54] text-white text-sm font-bold flex items-center justify-center shrink-0 ring-2 ring-emerald-400"></div>
+      <div class="min-w-0 flex-1">
+        <div id="incCallName" class="font-bold text-sm text-[#0c2b54] truncate">Vexora Bot✅</div>
+        <div class="text-xs text-emerald-600 font-medium">Входящий звонок...</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 mt-3">
+      <button id="incAnswerBtn" type="button" class="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition">
+        Принять
+      </button>
+      <button id="incDeclineBtn" type="button" class="flex-1 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold transition">
+        Сбросить
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== ОСНОВНОЙ ИНТЕРФЕЙС ==================== -->
+  <div id="appShell" class="hidden flex-col h-dvh overflow-hidden">
+    <header class="h-14 bg-white border-b border-[#dde3ec] px-4 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <svg viewBox="0 0 360 80" class="w-28 h-auto" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="VEXORA">
+          <path d="M18 18 L44 64 L70 18" stroke="#0c2b54" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M90 32 C90 21 100 18 112 18 H128 M90 41 H124 M90 50 C90 61 100 64 112 64 H128" stroke="#0c2b54" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M148 18 L184 64 M184 18 L148 64" stroke="#0c2b54" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="222" cy="41" r="23" stroke="#0c2b54" stroke-width="6"/>
+          <path d="M266 64 V18 H286 C298 18 304 25 304 33 C304 41 298 46 286 46 H266 M288 46 L305 64" stroke="#0c2b54" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M318 64 L338 18 L358 64" stroke="#0c2b54" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="openProfileBtn" type="button"
+          class="flex items-center gap-2.5 bg-[#f4f6f9] hover:bg-[#e9edf3] border border-[#dde3ec] rounded-full py-1 pl-1.5 pr-3 transition">
+          <div id="headerAvatarWrap" class="w-8 h-8 rounded-full overflow-hidden bg-[#0c2b54] text-white text-xs font-bold flex items-center justify-center shrink-0"></div>
+          <div class="text-left leading-tight hidden sm:block">
+            <div id="headerNick" class="text-xs font-bold text-[#0c2b54] max-w-[120px] truncate">Пользователь</div>
+            <div id="headerUsername" class="text-[10px] text-[#5a6b82] max-w-[120px] truncate">@user</div>
+          </div>
+        </button>
+        <button id="logoutBtn" type="button"
+          class="px-3 py-1.5 rounded-xl bg-white hover:bg-[#f1f3f6] border border-[#dde3ec] text-xs font-semibold text-[#0c2b54] transition">
+          Выйти
+        </button>
+      </div>
+    </header>
+
+    <main id="mainShell" class="flex-1 max-w-6xl w-full mx-auto p-2.5 sm:p-3.5 flex flex-col gap-2.5 min-h-0 overflow-hidden">
+      <div id="pageHome" class="page-animate flex-1 bg-white border border-[#dde3ec] rounded-2xl shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-[300px_1fr] min-h-0">
+        <aside id="sidebarPanel" class="border-b md:border-b-0 md:border-r border-[#dde3ec] flex flex-col bg-white min-h-0 overflow-hidden">
+          <div class="p-3 border-b border-[#dde3ec] shrink-0">
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#7b8a9e] text-xs">🔍</span>
+              <input id="searchInput" type="text" placeholder="Поиск аккаунтов по @username или имени"
+                class="w-full pl-8 pr-3 py-2 rounded-xl bg-[#f4f6f9] border border-[#dde3ec] text-xs outline-none focus:border-[#0c2b54]" />
+            </div>
+          </div>
+
+          <div class="px-3 py-2 text-[10px] font-bold tracking-wider text-[#5a6b82] border-b border-[#dde3ec] bg-[#fafbfd] shrink-0">
+            ЧАТЫ
+          </div>
+
+          <div id="chatList" class="flex-1 overflow-y-auto vexora-scroll p-2 space-y-1.5 min-h-0"></div>
+        </aside>
+
+        <section id="chatPanel" class="flex flex-col bg-[#fafbfd] min-h-0 overflow-hidden hidden md:flex">
+          <div id="chatHeader" class="h-14 px-4 bg-white border-b border-[#dde3ec] flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-3 min-w-0">
+              <button id="backToChatsBtn" type="button" class="md:hidden p-2 rounded-lg bg-[#f1f3f6] text-[#0c2b54] text-sm">←</button>
+              <div id="chatAvatarWrap" class="w-9 h-9 rounded-full overflow-hidden bg-[#0c2b54] text-white text-sm font-bold flex items-center justify-center shrink-0">V</div>
+              <div class="min-w-0">
+                <div id="chatTitle" class="font-bold text-sm text-[#0c2b54] truncate">Выберите чат</div>
+                <div id="chatSubtitle" class="text-xs text-[#5a6b82] truncate">Найдите аккаунт слева, чтобы начать переписку</div>
+              </div>
+            </div>
+            <button id="startCallBtn" type="button" title="Позвонить"
+              class="hidden px-3 py-1.5 rounded-xl bg-[#f1f3f6] hover:bg-[#e6edf7] text-[#0c2b54] text-sm font-semibold transition shrink-0">
+              📞
+            </button>
+          </div>
+
+          <div id="messagesList" class="flex-1 overflow-y-auto vexora-scroll p-3.5 space-y-2 flex flex-col min-h-0">
+            <div class="m-auto text-center text-xs text-[#7b8a9e] max-w-xs">
+              Выберите <span class="font-semibold text-[#0c2b54]">Vexora Bot✅</span> слева, чтобы проверить уведомления, статус «Печатает...» и звонки.
+            </div>
+          </div>
+
+          <form id="messageForm" class="p-2.5 bg-white border-t border-[#dde3ec] flex items-center gap-2 shrink-0">
+            <input id="messageInput" type="text" placeholder="Написать сообщение..." disabled autocomplete="off"
+              class="flex-1 px-4 py-2 rounded-xl bg-[#f4f6f9] border border-[#dde3ec] text-sm outline-none focus:border-[#0c2b54] disabled:opacity-60" />
+            <button id="sendBtn" type="submit" disabled
+              class="px-5 py-2 rounded-xl bg-[#0c2b54] hover:bg-[#143d73] text-white text-sm font-semibold transition disabled:opacity-40">
+              Отправить
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <div id="pageSettings" class="page-animate hidden flex-1 bg-white border border-[#dde3ec] rounded-2xl shadow-sm p-5 overflow-y-auto vexora-scroll min-h-0">
+        <div class="max-w-xl mx-auto space-y-5">
+          <div>
+            <h2 class="text-lg font-bold text-[#0c2b54]">Настройки мессенджера</h2>
+            <p class="text-xs text-[#5a6b82] mt-0.5">Управление уведомлениями, звуком и данными Vexora</p>
+          </div>
+          <div class="space-y-3">
+            <label class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-[#f4f6f9] border border-[#dde3ec] cursor-pointer">
+              <div>
+                <div class="text-sm font-semibold text-[#0c2b54]">Звук уведомлений</div>
+                <div class="text-xs text-[#5a6b82]">Проигрывать notification.mp3 при сообщениях от Vexora Bot✅</div>
+              </div>
+              <input id="settingSound" type="checkbox" checked class="w-5 h-5 accent-[#0c2b54]" />
+            </label>
+            <label class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-[#f4f6f9] border border-[#dde3ec] cursor-pointer">
+              <div>
+                <div class="text-sm font-semibold text-[#0c2b54]">Уведомления в браузере</div>
+                <div class="text-xs text-[#5a6b82]">Показывать системные уведомления, когда вкладка свёрнута</div>
+              </div>
+              <input id="settingBrowserNotif" type="checkbox" checked class="w-5 h-5 accent-[#0c2b54]" />
+            </label>
+          </div>
+          <div class="p-4 rounded-2xl bg-[#fafbfd] border border-[#dde3ec] flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-semibold text-[#0c2b54]">Синхронизация</div>
+              <div class="text-xs text-[#5a6b82]">Подключено к Firebase Realtime Database</div>
+            </div>
+            <button id="forceSyncBtn" type="button" class="px-4 py-2 rounded-xl bg-[#0c2b54] hover:bg-[#143d73] text-white text-xs font-bold transition">
+              Обновить
+            </button>
+          </div>
+          <div id="settingsStatus" class="hidden text-xs rounded-xl px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200"></div>
+        </div>
+      </div>
+
+      <div id="pageProfile" class="page-animate hidden flex-1 bg-white border border-[#dde3ec] rounded-2xl shadow-sm p-5 overflow-y-auto vexora-scroll min-h-0">
+        <div class="max-w-xl mx-auto space-y-5">
+          <div>
+            <h2 class="text-lg font-bold text-[#0c2b54]">Настройка профиля</h2>
+            <p class="text-xs text-[#5a6b82] mt-0.5">Измените аватарку, никнейм, юзернейм или пароль</p>
+          </div>
+
+          <div class="flex items-center gap-4 bg-[#f4f6f9] p-4 rounded-2xl border border-[#dde3ec]">
+            <div id="profileAvatarPreview" class="w-16 h-16 rounded-full overflow-hidden bg-[#0c2b54] text-white text-xl font-bold flex items-center justify-center shrink-0"></div>
+            <div class="space-y-1.5 min-w-0">
+              <label class="inline-block px-3.5 py-2 rounded-xl bg-[#0c2b54] hover:bg-[#143d73] text-white text-xs font-semibold cursor-pointer transition">
+                Загрузить аватар
+                <input id="avatarFileInput" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button id="removeAvatarBtn" type="button" class="block text-[11px] text-rose-600 hover:underline">Удалить аватар</button>
+            </div>
+          </div>
+
+          <form id="profileForm" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-[#5a6b82] mb-1">Никнейм</label>
+              <input id="profileNickname" type="text" required
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#f4f6f9] border border-[#dde3ec] text-sm outline-none focus:border-[#0c2b54]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#5a6b82] mb-1">Юзернейм (без @)</label>
+              <input id="profileUsername" type="text" required
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#f4f6f9] border border-[#dde3ec] text-sm outline-none focus:border-[#0c2b54]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#5a6b82] mb-1">Новый пароль (оставьте пустым, чтобы не менять)</label>
+              <input id="profilePassword" type="password" placeholder="••••••••"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#f4f6f9] border border-[#dde3ec] text-sm outline-none focus:border-[#0c2b54]" />
+            </div>
+
+            <div id="profileStatus" class="hidden text-xs rounded-xl px-3 py-2"></div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#0c2b54] hover:bg-[#143d73] text-white text-xs font-bold transition">
+                Сохранить профиль
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div id="pageBeta" class="page-animate hidden flex-1 bg-white border border-[#dde3ec] rounded-2xl shadow-sm p-5 overflow-y-auto vexora-scroll min-h-0">
+        <div class="max-w-xl mx-auto space-y-5">
+          <div>
+            <h2 class="text-lg font-bold text-[#0c2b54]">Бета-тестеры</h2>
+            <p class="text-xs text-[#5a6b82] mt-0.5">Создатели могут вписать ник — логин и пароль сгенерируются автоматически</p>
+          </div>
+
+          <form id="betaForm" class="p-4 rounded-2xl bg-[#f4f6f9] border border-[#dde3ec] space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-[#5a6b82] mb-1">Ник бета-тестера</label>
+              <input id="betaNickInput" type="text" required placeholder="Например, TesterPro"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dde3ec] text-sm outline-none focus:border-[#0c2b54]" />
+            </div>
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#0c2b54] hover:bg-[#143d73] text-white text-xs font-bold transition">
+              Добавить бета-тестера
+            </button>
+          </form>
+
+          <div id="betaStatus" class="hidden text-xs rounded-xl px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200"></div>
+
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-[#5a6b82] uppercase tracking-wider">Список бета-тестеров</div>
+            <div id="betaList" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="flex flex-wrap items-center justify-between gap-2 px-1 shrink-0">
+        <div class="flex items-center gap-2">
+          <button id="navHomeBtn" type="button" title="Главная"
+            class="w-10 h-10 rounded-xl bg-[#e6edf7] border border-[#b7c8e2] shadow-sm text-base flex items-center justify-center transition">
+            🏠
+          </button>
+          <button id="navSettingsBtn" type="button" title="Настройки мессенджера"
+            class="w-10 h-10 rounded-xl bg-white hover:bg-[#f1f3f6] border border-[#dde3ec] shadow-sm text-base flex items-center justify-center transition">
+            ⚙️
+          </button>
+          <button id="navProfileBtn" type="button" title="Настройка профиля"
+            class="w-10 h-10 rounded-xl bg-white hover:bg-[#f1f3f6] border border-[#dde3ec] shadow-sm text-base flex items-center justify-center transition">
+            🧑
+          </button>
+          <button id="navBetaBtn" type="button" title="Бета-тестеры"
+            class="w-10 h-10 rounded-xl bg-white hover:bg-[#f1f3f6] border border-[#dde3ec] shadow-sm text-base flex items-center justify-center transition">
+            🧪
+          </button>
+        </div>
+        <div class="text-xs text-[#7b8a9e]">
+          Разработчики: <span class="font-semibold text-[#0c2b54]">TheInvisibleEnder</span> &amp; <span class="font-semibold text-[#0c2b54]">omagatpocobrom</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ==================== ОКНО АКТИВНОГО / ИСХОДЯЩЕГО ЗВОНКА ==================== -->
+  <div id="callModal" class="fixed inset-0 z-50 bg-[#2c2c2c] hidden flex-col items-center justify-between py-12 px-4 page-animate">
+    <div class="flex flex-col items-center gap-4 mt-6">
+      <div id="callTimer" class="text-lg font-mono tracking-wide text-white/90">00:00</div>
+
+      <div class="call-avatar-box w-32 h-32 rounded-2xl bg-[#4b74c4] flex items-center justify-center p-1.5 shadow-xl">
+        <div id="callAvatarWrap"
+          class="w-full h-full rounded-full overflow-hidden border border-[#2c2c2c]/60 bg-[#4b74c4] text-white text-3xl font-bold flex items-center justify-center">
+        </div>
+      </div>
+
+      <div class="text-center">
+        <div id="callName" class="text-xl font-medium text-white tracking-wide">Vexora Bot✅</div>
+        <div id="callStatus" class="text-xs text-white/60 mt-1">Вызов...</div>
+      </div>
+    </div>
+
+    <div class="mb-4 flex items-center gap-4">
+      <button id="toggleMuteBtn" type="button" title="Микрофон"
+        class="hidden w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 text-white text-xl flex items-center justify-center shadow-lg transition">
+        🎤
+      </button>
+      <button id="endCallBtn" type="button" title="Сбросить"
+        class="w-16 h-16 rounded-full bg-[#c90000] hover:bg-[#e00000] active:scale-95 text-white flex items-center justify-center shadow-2xl transition">
+        <svg viewBox="0 0 24 24" class="w-7 h-7 fill-current rotate-[135deg]" aria-hidden="true">
+          <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.24 1.01l-2.2 2.2z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const DB_KEY = 'vexora_db_v3';
+      const SESSION_KEY = 'vexora_session_v3';
+      const FIREBASE_DB_URL = 'https://vexora-5aa09-default-rtdb.firebaseio.com';
+      const RTC_CONFIG = {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' }
+        ]
+      };
+
+      let cloudSyncTimer = null;
+      let firebaseAuthBlocked = false;
+
+      function hashPassword(str) {
+        let h = 2166136261;
+        const s = String(str || '');
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24);
+        }
+        return 'vx_' + (h >>> 0).toString(16);
+      }
+
+      function normalizeUsername(u) {
+        return String(u || '').trim().replace(/^@+/, '').toLowerCase();
+      }
+
+      function escapeHtml(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getChatId(a, b) {
+        return [a, b].sort().join('__');
+      }
+
+      function createBotUser() {
+        return {
+          username: 'vexora_bot',
+          displayUsername: 'Vexora_Bot',
+          nickname: 'Vexora Bot✅',
+          passwordHash: hashPassword('1234'),
+          avatar: '',
+          bio: 'Официальный бот Vexora для теста уведомлений и чата',
+          online: true
+        };
+      }
+
+      function ensureSystemUsers(data) {
+        if (!data || typeof data !== 'object') return;
+        if (!data.users || typeof data.users !== 'object') data.users = {};
+        if (!data.chats || typeof data.chats !== 'object') data.chats = {};
+        data.users.vexora_bot = {
+          ...createBotUser(),
+          ...(data.users.vexora_bot || {}),
+          username: 'vexora_bot',
+          displayUsername: 'Vexora_Bot',
+          nickname: 'Vexora Bot✅',
+          online: true
+        };
+        if (!data.users.admin) {
+          data.users.admin = {
+            username: 'admin',
+            displayUsername: 'admin',
+            nickname: 'Админ',
+            passwordHash: hashPassword('1234'),
+            avatar: '',
+            bio: 'Демо-аккаунт Vexora',
+            online: true
+          };
+        }
+      }
+
+      function createDefaultDB() {
+        const dbObj = { users: {}, chats: {}, betaTesters: [] };
+        ensureSystemUsers(dbObj);
+        return dbObj;
+      }
+
+      function dedupeMessageArray(arr) {
+        const list = Array.isArray(arr) ? arr : [];
+        const byId = new Map();
+        const byContent = new Set();
+        const result = [];
+
+        for (const m of list) {
+          if (!m || typeof m !== 'object') continue;
+          const from = String(m.from || '');
+          const text = String(m.text || '');
+          const ts = Number(m.ts || 0);
+          const bucketTs = Math.floor(ts / 2000);
+          const contentKey = `${from}|${text}|${bucketTs}`;
+
+          if (m.id && byId.has(m.id)) continue;
+          if (byContent.has(contentKey)) continue;
+
+          const item = {
+            id: m.id || `${from}_${ts}_${hashPassword(text)}`,
+            from,
+            text,
+            ts: ts || Date.now()
+          };
+          if (m.id) byId.set(m.id, item);
+          byContent.add(contentKey);
+          result.push(item);
+        }
+
+        return result.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      }
+
+      function mergeChats(localChats, remoteChats) {
+        const merged = {};
+        const allIds = new Set([
+          ...Object.keys((localChats && typeof localChats === 'object') ? localChats : {}),
+          ...Object.keys((remoteChats && typeof remoteChats === 'object') ? remoteChats : {})
+        ]);
+        allIds.forEach((cid) => {
+          const a = Array.isArray(localChats?.[cid]) ? localChats[cid] : [];
+          const b = Array.isArray(remoteChats?.[cid]) ? remoteChats[cid] : [];
+          merged[cid] = dedupeMessageArray([...a, ...b]);
+        });
+        return merged;
+      }
+
+      function renderAvatar(el, user) {
+        if (!el) return;
+        if (user && user.avatar) {
+          el.innerHTML = `<img src="${user.avatar}" alt="" class="w-full h-full object-cover" />`;
+          return;
+        }
+        const label = (user && (user.nickname || user.username)) || 'V';
+        el.textContent = label.slice(0, 2).toUpperCase();
+      }
+
+      function loadDB() {
+        try {
+          const raw = localStorage.getItem(DB_KEY);
+          if (!raw) return createDefaultDB();
+          const parsed = JSON.parse(raw);
+          ensureSystemUsers(parsed);
+          parsed.chats = mergeChats({}, parsed.chats);
+          return parsed;
+        } catch (_) {
+          return createDefaultDB();
+        }
+      }
+
+      let db = loadDB();
+      let currentUser = null;
+      let activePeer = null;
+      let authMode = 'login';
+      let typingPeer = null;
+      let botTypingTimer = null;
+      let callTimerInterval = null;
+      let callSeconds = 0;
+      let ringtoneAudio = null;
+      let notifAudio = null;
+      let pendingAvatarData = '';
+      let incomingPeerUsername = null;
+      let lastRenderedChatSig = '';
+      let currentDeviceMode = 'desktop';
+
+      // WebRTC состояние
+      let rtcPeer = null;
+      let localStream = null;
+      let remoteAudioEl = null;
+      let activeCallId = null;
+      let activeCallPeer = null;
+      let callSignalingTimer = null;
+      let processedCandidateKeys = new Set();
+      let isCallMuted = false;
+      let lastSeenIncomingCallId = null;
+
+      const sidebarPanel = document.getElementById('sidebarPanel');
+      const chatPanel = document.getElementById('chatPanel');
+
+      function detectDeviceMode() {
+        const w = window.innerWidth || document.documentElement.clientWidth || 1280;
+        const ua = navigator.userAgent || '';
+        const isTouchTablet = /iPad|Android(?!.*Mobile)|Tablet/i.test(ua) || (w >= 640 && w <= 1024 && 'ontouchstart' in window);
+        if (w < 640) return 'phone';
+        if (isTouchTablet || (w >= 640 && w < 1024)) return 'tablet';
+        return 'desktop';
+      }
+
+      function applyDeviceLayout() {
+        const nextMode = detectDeviceMode();
+        const changed = nextMode !== currentDeviceMode;
+        currentDeviceMode = nextMode;
+        document.body.setAttribute('data-device', nextMode);
+
+        if (!currentUser) return;
+        if (nextMode === 'phone') {
+          if (activePeer && !chatPanel.classList.contains('hidden')) {
+            sidebarPanel.classList.add('hidden');
+          } else {
+            sidebarPanel.classList.remove('hidden');
+            chatPanel.classList.add('hidden');
+            chatPanel.classList.remove('flex');
+          }
+        } else if (changed) {
+          sidebarPanel.classList.remove('hidden');
+          chatPanel.classList.remove('hidden');
+          chatPanel.classList.add('flex');
+        }
+      }
+
+      window.addEventListener('resize', applyDeviceLayout);
+      window.addEventListener('orientationchange', applyDeviceLayout);
+      applyDeviceLayout();
+
+      function getChatSignature(chatId) {
+        const msgs = (db.chats && db.chats[chatId]) || [];
+        if (!msgs.length) return 'empty';
+        const last = msgs[msgs.length - 1];
+        return `${msgs.length}:${last.id || ''}:${last.from}:${last.ts}:${last.text}`;
+      }
+
+      function saveDB(data) {
+        ensureSystemUsers(data);
+        data.chats = mergeChats({}, data.chats);
+        try { localStorage.setItem(DB_KEY, JSON.stringify(data)); } catch (_) {}
+        if (firebaseAuthBlocked) return;
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = setTimeout(() => {
+          fetch(`${FIREBASE_DB_URL}/vexora.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+          }).then((res) => {
+            if (res.status === 401 || res.status === 403) firebaseAuthBlocked = true;
+          }).catch(() => {});
+        }, 250);
+      }
+
+      async function syncFromFirebase() {
+        if (firebaseAuthBlocked) return;
+        try {
+          const res = await fetch(`${FIREBASE_DB_URL}/vexora.json`, { cache: 'no-store' });
+          if (res.status === 401 || res.status === 403) {
+            firebaseAuthBlocked = true;
+            return;
+          }
+          if (!res.ok) return;
+          const remote = await res.json();
+          if (remote && typeof remote === 'object') {
+            ensureSystemUsers(remote);
+            const prevActiveSig = (currentUser && activePeer)
+              ? getChatSignature(getChatId(currentUser, activePeer))
+              : '';
+            const merged = {
+              ...remote,
+              users: { ...(remote.users || {}), ...(db.users || {}) },
+              chats: mergeChats(db.chats, remote.chats),
+              betaTesters: Array.isArray(remote.betaTesters) && remote.betaTesters.length
+                ? remote.betaTesters
+                : (db.betaTesters || [])
+            };
+            ensureSystemUsers(merged);
+            const prevSerialized = JSON.stringify(db);
+            const nextSerialized = JSON.stringify(merged);
+            if (prevSerialized === nextSerialized) return;
+
+            db = merged;
+            try { localStorage.setItem(DB_KEY, nextSerialized); } catch (_) {}
+            if (currentUser && db.users[currentUser]) {
+              renderHeader();
+              renderChatList();
+              renderBetaList();
+              if (activePeer) {
+                const nextActiveSig = getChatSignature(getChatId(currentUser, activePeer));
+                if (nextActiveSig !== prevActiveSig || nextActiveSig !== lastRenderedChatSig) {
+                  renderMessages();
+                }
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      function playSound(src, loop = false) {
+        try {
+          const audio = new Audio(src);
+          audio.loop = loop;
+          audio.play().catch(() => {});
+          return audio;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function stopRingtone() {
+        if (ringtoneAudio) {
+          try {
+            ringtoneAudio.pause();
+            ringtoneAudio.currentTime = 0;
+          } catch (_) {}
+          ringtoneAudio = null;
+        }
+      }
+
+      const authScreen = document.getElementById('authScreen');
+      const appShell = document.getElementById('appShell');
+      const tabLogin = document.getElementById('tabLogin');
+      const tabRegister = document.getElementById('tabRegister');
+      const authForm = document.getElementById('authForm');
+      const nickFieldWrap = document.getElementById('nickFieldWrap');
+      const authNickname = document.getElementById('authNickname');
+      const authUsername = document.getElementById('authUsername');
+      const authPassword = document.getElementById('authPassword');
+      const authError = document.getElementById('authError');
+      const authSubmitBtn = document.getElementById('authSubmitBtn');
+
+      const headerAvatarWrap = document.getElementById('headerAvatarWrap');
+      const headerNick = document.getElementById('headerNick');
+      const headerUsername = document.getElementById('headerUsername');
+      const openProfileBtn = document.getElementById('openProfileBtn');
+      const logoutBtn = document.getElementById('logoutBtn');
+
+      const searchInput = document.getElementById('searchInput');
+      const chatList = document.getElementById('chatList');
+      const backToChatsBtn = document.getElementById('backToChatsBtn');
+      const chatAvatarWrap = document.getElementById('chatAvatarWrap');
+      const chatTitle = document.getElementById('chatTitle');
+      const chatSubtitle = document.getElementById('chatSubtitle');
+      const startCallBtn = document.getElementById('startCallBtn');
+      const messagesList = document.getElementById('messagesList');
+      const messageForm = document.getElementById('messageForm');
+      const messageInput = document.getElementById('messageInput');
+      const sendBtn = document.getElementById('sendBtn');
+
+      const notifBanner = document.getElementById('notifBanner');
+      const notifFrom = document.getElementById('notifFrom');
+      const notifText = document.getElementById('notifText');
+      const notifCloseBtn = document.getElementById('notifCloseBtn');
+      const notifGoBtn = document.getElementById('notifGoBtn');
+
+      const callModal = document.getElementById('callModal');
+      const callAvatarWrap = document.getElementById('callAvatarWrap');
+      const callName = document.getElementById('callName');
+      const callStatus = document.getElementById('callStatus');
+      const callTimer = document.getElementById('callTimer');
+      const toggleMuteBtn = document.getElementById('toggleMuteBtn');
+      const endCallBtn = document.getElementById('endCallBtn');
+
+      const incomingCallNotif = document.getElementById('incomingCallNotif');
+      const incCallAvatar = document.getElementById('incCallAvatar');
+      const incCallName = document.getElementById('incCallName');
+      const incAnswerBtn = document.getElementById('incAnswerBtn');
+      const incDeclineBtn = document.getElementById('incDeclineBtn');
+
+      const pageHome = document.getElementById('pageHome');
+      const pageSettings = document.getElementById('pageSettings');
+      const pageProfile = document.getElementById('pageProfile');
+      const pageBeta = document.getElementById('pageBeta');
+      const settingSound = document.getElementById('settingSound');
+      const settingBrowserNotif = document.getElementById('settingBrowserNotif');
+      const forceSyncBtn = document.getElementById('forceSyncBtn');
+      const settingsStatus = document.getElementById('settingsStatus');
+
+      const profileAvatarPreview = document.getElementById('profileAvatarPreview');
+      const avatarFileInput = document.getElementById('avatarFileInput');
+      const removeAvatarBtn = document.getElementById('removeAvatarBtn');
+      const profileForm = document.getElementById('profileForm');
+      const profileNickname = document.getElementById('profileNickname');
+      const profileUsername = document.getElementById('profileUsername');
+      const profilePassword = document.getElementById('profilePassword');
+      const profileStatus = document.getElementById('profileStatus');
+
+      const navHomeBtn = document.getElementById('navHomeBtn');
+      const navSettingsBtn = document.getElementById('navSettingsBtn');
+      const navProfileBtn = document.getElementById('navProfileBtn');
+      const navBetaBtn = document.getElementById('navBetaBtn');
+      const betaForm = document.getElementById('betaForm');
+      const betaNickInput = document.getElementById('betaNickInput');
+      const betaStatus = document.getElementById('betaStatus');
+      const betaList = document.getElementById('betaList');
+
+      function switchPage(page) {
+        pageHome.classList.add('hidden');
+        pageSettings.classList.add('hidden');
+        pageProfile.classList.add('hidden');
+        pageBeta.classList.add('hidden');
+
+        [navHomeBtn, navSettingsBtn, navProfileBtn, navBetaBtn].forEach((b) => {
+          b.className = 'w-10 h-10 rounded-xl bg-white hover:bg-[#f1f3f6] border border-[#dde3ec] shadow-sm text-base flex items-center justify-center transition';
+        });
+
+        if (page === 'settings') {
+          pageSettings.classList.remove('hidden');
+          navSettingsBtn.className = 'w-10 h-10 rounded-xl bg-[#e6edf7] border border-[#b7c8e2] shadow-sm text-base flex items-center justify-center transition';
+        } else if (page === 'profile') {
+          loadProfileForm();
+          pageProfile.classList.remove('hidden');
+          navProfileBtn.className = 'w-10 h-10 rounded-xl bg-[#e6edf7] border border-[#b7c8e2] shadow-sm text-base flex items-center justify-center transition';
+        } else if (page === 'beta') {
+          renderBetaList();
+          pageBeta.classList.remove('hidden');
+          navBetaBtn.className = 'w-10 h-10 rounded-xl bg-[#e6edf7] border border-[#b7c8e2] shadow-sm text-base flex items-center justify-center transition';
+        } else {
+          pageHome.classList.remove('hidden');
+          navHomeBtn.className = 'w-10 h-10 rounded-xl bg-[#e6edf7] border border-[#b7c8e2] shadow-sm text-base flex items-center justify-center transition';
+        }
+      }
+
+      function setAuthMode(mode) {
+        authMode = mode;
+        authError.classList.add('hidden');
+        if (mode === 'register') {
+          tabRegister.className = 'py-2 rounded-lg bg-white text-[#0c2b54] shadow-sm transition';
+          tabLogin.className = 'py-2 rounded-lg text-[#5a6b82] transition';
+          nickFieldWrap.classList.remove('hidden');
+          authSubmitBtn.textContent = 'Создать аккаунт';
+        } else {
+          tabLogin.className = 'py-2 rounded-lg bg-white text-[#0c2b54] shadow-sm transition';
+          tabRegister.className = 'py-2 rounded-lg text-[#5a6b82] transition';
+          nickFieldWrap.classList.add('hidden');
+          authSubmitBtn.textContent = 'Войти';
+        }
+      }
+
+      tabLogin.addEventListener('click', () => setAuthMode('login'));
+      tabRegister.addEventListener('click', () => setAuthMode('register'));
+
+      authForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        authError.classList.add('hidden');
+        const username = normalizeUsername(authUsername.value);
+        const password = authPassword.value || '';
+        const nickname = (authNickname.value || '').trim();
+
+        if (!username || username.length < 2) {
+          authError.textContent = 'Юзернейм должен быть не короче 2 символов.';
+          authError.classList.remove('hidden');
+          return;
+        }
+        if (password.length < 3) {
+          authError.textContent = 'Пароль должен быть не короче 3 символов.';
+          authError.classList.remove('hidden');
+          return;
+        }
+
+        if (authMode === 'register') {
+          if (db.users[username]) {
+            authError.textContent = 'Этот юзернейм уже занят.';
+            authError.classList.remove('hidden');
+            return;
+          }
+          db.users[username] = {
+            username,
+            displayUsername: authUsername.value.trim().replace(/^@+/, ''),
+            nickname: nickname || username,
+            passwordHash: hashPassword(password),
+            avatar: '',
+            bio: '',
+            online: true
+          };
+          saveDB(db);
+          enterApp(username);
+        } else {
+          const user = db.users[username];
+          if (!user || user.passwordHash !== hashPassword(password)) {
+            authError.textContent = 'Неверный юзернейм или пароль.';
+            authError.classList.remove('hidden');
+            return;
+          }
+          enterApp(username);
+        }
+      });
+
+      function requestNotifPermission() {
+        try {
+          if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission().catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      function showBotNotification(text) {
+        notifFrom.textContent = 'От: Vexora Bot✅';
+        notifText.textContent = text;
+        notifBanner.classList.remove('hidden');
+
+        if (settingSound.checked) {
+          if (notifAudio) { try { notifAudio.pause(); } catch (_) {} }
+          notifAudio = playSound('notification.mp3', false);
+        }
+
+        if (settingBrowserNotif.checked) {
+          try {
+            if ('Notification' in window && Notification.permission === 'granted') {
+              const n = new Notification('Vexora Bot✅', { body: text });
+              n.onclick = () => {
+                window.focus();
+                switchPage('home');
+                openChat('vexora_bot');
+                notifBanner.classList.add('hidden');
+              };
+            }
+          } catch (_) {}
+        }
+      }
+
+      notifCloseBtn.addEventListener('click', () => notifBanner.classList.add('hidden'));
+      notifGoBtn.addEventListener('click', () => {
+        notifBanner.classList.add('hidden');
+        switchPage('home');
+        openChat('vexora_bot');
+      });
+
+      function enterApp(username) {
+        ensureSystemUsers(db);
+        currentUser = username;
+        try { localStorage.setItem(SESSION_KEY, username); } catch (_) {}
+        authScreen.classList.add('hidden');
+        appShell.classList.remove('hidden');
+        appShell.classList.add('flex');
+        requestNotifPermission();
+        renderHeader();
+        renderChatList();
+
+        const chatId = getChatId(currentUser, 'vexora_bot');
+        if (!db.chats[chatId] || !db.chats[chatId].length) {
+          db.chats[chatId] = [{
+            id: `welcome_${currentUser}`,
+            from: 'vexora_bot',
+            text: 'Привет! Я Vexora Bot✅. Напиши «позвони мне», чтобы протестировать входящий звонок с рингтоном call.mp3.',
+            ts: Date.now()
+          }];
+          saveDB(db);
+          showBotNotification('Зайди в чат, сейчас...');
+        }
+      }
+
+      logoutBtn.addEventListener('click', () => {
+        currentUser = null;
+        activePeer = null;
+        closeCallModal();
+        try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+        appShell.classList.add('hidden');
+        appShell.classList.remove('flex');
+        authScreen.classList.remove('hidden');
+        authPassword.value = '';
+      });
+
+      function renderHeader() {
+        const me = db.users[currentUser];
+        if (!me) return;
+        renderAvatar(headerAvatarWrap, me);
+        headerNick.textContent = me.nickname || me.username;
+        headerUsername.textContent = '@' + (me.displayUsername || me.username);
+      }
+
+      function renderChatList() {
+        ensureSystemUsers(db);
+        const q = normalizeUsername(searchInput.value);
+        const peers = Object.values(db.users).filter((u) => {
+          if (!u || u.username === currentUser) return false;
+          if (!q) return true;
+          return u.username.includes(q) || (u.nickname || '').toLowerCase().includes(q);
+        });
+
+        peers.sort((a, b) => {
+          if (a.username === 'vexora_bot') return -1;
+          if (b.username === 'vexora_bot') return 1;
+          return (a.nickname || a.username).localeCompare(b.nickname || b.username);
+        });
+
+        if (!peers.length) {
+          chatList.innerHTML = '<div class="text-xs text-[#7b8a9e] text-center py-6">Аккаунты не найдены</div>';
+          return;
+        }
+
+        chatList.innerHTML = peers.map((u) => {
+          const cid = getChatId(currentUser, u.username);
+          const msgs = db.chats[cid] || [];
+          const last = msgs[msgs.length - 1];
+          const isActive = activePeer === u.username;
+          const isTyping = typingPeer === u.username;
+          const preview = isTyping
+            ? 'Печатает...'
+            : (last ? escapeHtml(last.text) : (u.username === 'vexora_bot' ? 'Зайди в чат, сейчас...' : 'Начните переписку'));
+          const status = u.username === 'vexora_bot' ? 'В сети' : (u.online ? 'В сети' : 'Был(а) недавно');
+
+          return `
+            <button type="button" data-peer="${escapeHtml(u.username)}"
+              class="w-full text-left p-2.5 rounded-2xl border transition flex items-center gap-3 ${
+                isActive
+                  ? 'bg-[#e6edf7] border-[#b7c8e2]'
+                  : 'bg-white hover:bg-[#f4f6f9] border-[#dde3ec]'
+              }">
+              <div class="w-10 h-10 rounded-full overflow-hidden bg-[#0c2b54] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                ${u.avatar ? `<img src="${u.avatar}" alt="" class="w-full h-full object-cover" />` : escapeHtml((u.nickname || u.username).slice(0, 2).toUpperCase())}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-bold text-xs text-[#0c2b54] truncate">${escapeHtml(u.nickname || u.username)}</span>
+                  ${u.username === 'vexora_bot' ? '<span class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>' : ''}
+                </div>
+                <div class="text-[11px] text-blue-600 truncate">${status}</div>
+                <div class="text-[11px] ${isTyping ? 'text-[#0c2b54] font-semibold' : 'text-[#5a6b82]'} truncate">${preview}</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      searchInput.addEventListener('input', renderChatList);
+
+      chatList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-peer]');
+        if (!btn) return;
+        openChat(btn.getAttribute('data-peer'));
+      });
+
+      function openChat(peerUsername) {
+        ensureSystemUsers(db);
+        if (!db.users[peerUsername]) return;
+        activePeer = peerUsername;
+        const peer = db.users[peerUsername];
+
+        renderAvatar(chatAvatarWrap, peer);
+        chatTitle.textContent = peer.nickname || peer.username;
+        chatSubtitle.textContent = typingPeer === peerUsername
+          ? 'Печатает...'
+          : (peerUsername === 'vexora_bot' ? 'В сети' : '@' + (peer.displayUsername || peer.username));
+        startCallBtn.classList.remove('hidden');
+
+        messageInput.disabled = false;
+        sendBtn.disabled = false;
+
+        if (currentDeviceMode === 'phone' || window.innerWidth < 768) {
+          sidebarPanel.classList.add('hidden');
+          chatPanel.classList.remove('hidden');
+          chatPanel.classList.add('flex');
+        }
+
+        renderChatList();
+        renderMessages(true);
+        messageInput.focus();
+      }
+
+      backToChatsBtn.addEventListener('click', () => {
+        sidebarPanel.classList.remove('hidden');
+        chatPanel.classList.add('hidden');
+        chatPanel.classList.remove('flex');
+      });
+
+      function renderMessages(force = false) {
+        if (!activePeer || !currentUser) return;
+        const cid = getChatId(currentUser, activePeer);
+        const sig = `${cid}|${getChatSignature(cid)}`;
+        if (!force && sig === lastRenderedChatSig) return;
+        lastRenderedChatSig = sig;
+
+        const msgs = db.chats[cid] || [];
+        if (!msgs.length) {
+          messagesList.innerHTML = '<div class="m-auto text-center text-xs text-[#7b8a9e]">Сообщений пока нет. Напишите первым!</div>';
+          return;
+        }
+
+        messagesList.innerHTML = msgs.map((m) => {
+          const isMine = m.from === currentUser;
+          const time = m.ts ? new Date(m.ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
+          return `
+            <div class="msg-animate max-w-[78%] px-3.5 py-2 rounded-2xl text-sm shadow-sm break-words ${
+              isMine
+                ? 'self-end bg-[#0c2b54] text-white rounded-br-sm'
+                : 'self-start bg-white border border-[#dde3ec] text-[#0c2b54] rounded-bl-sm'
+            }">
+              <div>${escapeHtml(m.text)}</div>
+              <div class="text-[10px] mt-1 ${isMine ? 'text-white/70 text-right' : 'text-[#7b8a9e]'}">${time}</div>
+            </div>
+          `;
+        }).join('');
+        messagesList.scrollTop = messagesList.scrollHeight;
+      }
+
+      function scheduleBotReply(userText) {
+        const lower = String(userText || '').toLowerCase();
+        typingPeer = 'vexora_bot';
+        if (activePeer === 'vexora_bot') chatSubtitle.textContent = 'Печатает...';
+        renderChatList();
+
+        clearTimeout(botTypingTimer);
+        botTypingTimer = setTimeout(() => {
+          typingPeer = null;
+          let reply = 'Принято! Я Vexora Bot✅. Можешь написать «позвони мне» для теста звонка.';
+          let shouldCall = false;
+
+          if (lower.includes('позвони мне')) {
+            reply = 'Хорошо, набираю тебя через пару секунд! 📞';
+            shouldCall = true;
+          } else if (lower.includes('привет') || lower.includes('hi')) {
+            reply = 'Привет! Рад тебя видеть в Vexora 😊';
+          }
+
+          const cid = getChatId(currentUser, 'vexora_bot');
+          if (!db.chats[cid]) db.chats[cid] = [];
+          const now = Date.now();
+          db.chats[cid].push({
+            id: `bot_${now}_${Math.random().toString(36).slice(2, 7)}`,
+            from: 'vexora_bot',
+            text: reply,
+            ts: now
+          });
+          saveDB(db);
+
+          if (activePeer === 'vexora_bot') {
+            chatSubtitle.textContent = 'В сети';
+            renderMessages();
+          }
+          renderChatList();
+          showBotNotification(reply);
+
+          if (shouldCall) setTimeout(() => startIncomingCall('vexora_bot'), 2000);
+        }, 1200);
+      }
+
+      messageForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!activePeer || !currentUser) return;
+        const text = (messageInput.value || '').trim();
+        if (!text) return;
+
+        const cid = getChatId(currentUser, activePeer);
+        if (!db.chats[cid]) db.chats[cid] = [];
+        const now = Date.now();
+        db.chats[cid].push({
+          id: `msg_${now}_${Math.random().toString(36).slice(2, 7)}`,
+          from: currentUser,
+          text,
+          ts: now
+        });
+        saveDB(db);
+
+        messageInput.value = '';
+        renderMessages(true);
+        renderChatList();
+
+        if (activePeer === 'vexora_bot') scheduleBotReply(text);
+      });
+
+      // ==================== ЗВОНКИ + WEBRTC ====================
+      function formatCallTime(sec) {
+        const h = Math.floor(sec / 3600);
+        const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`;
+      }
+
+      function startCallTimer() {
+        clearInterval(callTimerInterval);
+        callSeconds = 0;
+        callTimer.textContent = '00:00';
+        callTimerInterval = setInterval(() => {
+          callSeconds++;
+          callTimer.textContent = formatCallTime(callSeconds);
+        }, 1000);
+      }
+
+      function ensureRemoteAudio() {
+        if (!remoteAudioEl) {
+          remoteAudioEl = document.createElement('audio');
+          remoteAudioEl.autoplay = true;
+          remoteAudioEl.playsInline = true;
+          document.body.appendChild(remoteAudioEl);
+        }
+        return remoteAudioEl;
+      }
+
+      async function acquireMicrophone() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Микрофон недоступен');
+        }
+        return navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true },
+          video: false
+        });
+      }
+
+      function cleanupWebRTC() {
+        if (callSignalingTimer) { clearInterval(callSignalingTimer); callSignalingTimer = null; }
+        if (rtcPeer) { try { rtcPeer.close(); } catch (_) {} rtcPeer = null; }
+        if (localStream) { try { localStream.getTracks().forEach((t) => t.stop()); } catch (_) {} localStream = null; }
+        if (remoteAudioEl) { try { remoteAudioEl.srcObject = null; } catch (_) {} }
+        processedCandidateKeys.clear();
+        isCallMuted = false;
+        toggleMuteBtn.textContent = '🎤';
+        activeCallId = null;
+        activeCallPeer = null;
+      }
+
+      function closeCallModal() {
+        stopRingtone();
+        clearInterval(callTimerInterval);
+        callTimerInterval = null;
+        cleanupWebRTC();
+        callModal.classList.add('hidden');
+        callModal.classList.remove('flex');
+        toggleMuteBtn.classList.add('hidden');
+        callTimer.textContent = '00:00';
+      }
+
+      function hideIncomingCallNotif() {
+        stopRingtone();
+        incomingCallNotif.classList.add('hidden');
+        incomingPeerUsername = null;
+      }
+
+      async function sendCallSignal(callId, payload) {
+        if (firebaseAuthBlocked) return;
+        await fetch(`${FIREBASE_DB_URL}/vexora/calls/${encodeURIComponent(callId)}.json`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      }
+
+      async function pushIceCandidate(callId, role, candidate) {
+        if (firebaseAuthBlocked || !candidate) return;
+        const key = `${role}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        await fetch(`${FIREBASE_DB_URL}/vexora/calls/${encodeURIComponent(callId)}/candidates/${key}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role, candidate: candidate.toJSON ? candidate.toJSON() : candidate })
+        });
+      }
+
+      function createRtcConnection(callId, role) {
+        const pc = new RTCPeerConnection(RTC_CONFIG);
+        const audioEl = ensureRemoteAudio();
+        pc.ontrack = (e) => {
+          if (e.streams && e.streams[0]) {
+            audioEl.srcObject = e.streams[0];
+            audioEl.play().catch(() => {});
+          }
+        };
+        pc.onicecandidate = (e) => {
+          if (e.candidate) pushIceCandidate(callId, role, e.candidate).catch(() => {});
+        };
+        pc.onconnectionstatechange = () => {
+          if (pc.connectionState === 'connected') callStatus.textContent = 'Соединение установлено';
+          else if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') hangupActiveCall(false);
+        };
+        return pc;
+      }
+
+      async function hangupActiveCall(notifyRemote = true) {
+        const cid = activeCallId;
+        if (notifyRemote && cid && cid !== 'bot_test_call' && !firebaseAuthBlocked) {
+          try { await sendCallSignal(cid, { status: 'ended', endedAt: Date.now() }); } catch (_) {}
+        }
+        closeCallModal();
+      }
+
+      function startSignalingLoop(callId, role) {
+        if (callSignalingTimer) clearInterval(callSignalingTimer);
+        callSignalingTimer = setInterval(async () => {
+          if (!activeCallId || activeCallId !== callId || firebaseAuthBlocked) return;
+          try {
+            const res = await fetch(`${FIREBASE_DB_URL}/vexora/calls/${encodeURIComponent(callId)}.json`, { cache: 'no-store' });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (!data) return;
+
+            if (data.status === 'ended' || data.status === 'declined') {
+              callStatus.textContent = data.status === 'declined' ? 'Звонок отклонён' : 'Собеседник завершил звонок';
+              setTimeout(() => closeCallModal(), 800);
+              return;
+            }
+
+            if (role === 'caller' && data.answer && rtcPeer && !rtcPeer.currentRemoteDescription) {
+              await rtcPeer.setRemoteDescription(new RTCSessionDescription(data.answer));
+              callStatus.textContent = 'Разговор';
+              if (!callTimerInterval) startCallTimer();
+            }
+
+            if (data.candidates && rtcPeer && rtcPeer.remoteDescription) {
+              const remoteRole = role === 'caller' ? 'callee' : 'caller';
+              for (const [k, item] of Object.entries(data.candidates)) {
+                if (!item || item.role !== remoteRole || processedCandidateKeys.has(k)) continue;
+                processedCandidateKeys.add(k);
+                try { await rtcPeer.addIceCandidate(new RTCIceCandidate(item.candidate)); } catch (_) {}
+              }
+            }
+          } catch (_) {}
+        }, 1200);
+      }
+
+      async function pollIncomingHumanCalls() {
+        if (!currentUser || firebaseAuthBlocked || activeCallId || incomingPeerUsername) return;
+        try {
+          const res = await fetch(`${FIREBASE_DB_URL}/vexora/calls.json`, { cache: 'no-store' });
+          if (res.status === 401 || res.status === 403) { firebaseAuthBlocked = true; return; }
+          if (!res.ok) return;
+          const calls = await res.json();
+          if (!calls || typeof calls !== 'object') return;
+          for (const [cid, call] of Object.entries(calls)) {
+            if (!call || call.to !== currentUser || call.status !== 'ringing' || cid === lastSeenIncomingCallId) continue;
+            lastSeenIncomingCallId = cid;
+            activeCallId = cid;
+            activeCallPeer = call.from;
+            incomingPeerUsername = call.from;
+            const peer = db.users[call.from] || { username: call.from, nickname: call.from, avatar: '' };
+            renderAvatar(incCallAvatar, peer);
+            incCallName.textContent = peer.nickname || peer.username;
+            incomingCallNotif.classList.remove('hidden');
+            stopRingtone();
+            ringtoneAudio = playSound('call.mp3', true);
+            break;
+          }
+        } catch (_) {}
+      }
+
+      function startIncomingCall(peerUsername) {
+        ensureSystemUsers(db);
+        const peer = db.users[peerUsername] || db.users.vexora_bot;
+        activeCallId = 'bot_test_call';
+        activeCallPeer = peerUsername;
+        incomingPeerUsername = peerUsername;
+        renderAvatar(incCallAvatar, peer);
+        incCallName.textContent = peer ? (peer.nickname || peer.username) : 'Vexora Bot✅';
+        incomingCallNotif.classList.remove('hidden');
+        stopRingtone();
+        ringtoneAudio = playSound('call.mp3', true);
+      }
+
+      incAnswerBtn.addEventListener('click', async () => {
+        const peerUsername = incomingPeerUsername || 'vexora_bot';
+        const cid = activeCallId;
+        const peer = db.users[peerUsername] || db.users.vexora_bot;
+        hideIncomingCallNotif();
+        renderAvatar(callAvatarWrap, peer);
+        callName.textContent = peer ? (peer.nickname || peer.username) : 'Vexora Bot✅';
+        callModal.classList.remove('hidden');
+        callModal.classList.add('flex');
+
+        if (peerUsername === 'vexora_bot' || cid === 'bot_test_call') {
+          callStatus.textContent = 'Разговор';
+          startCallTimer();
+          return;
+        }
+
+        try {
+          callStatus.textContent = 'Подключение микрофона...';
+          localStream = await acquireMicrophone();
+          const res = await fetch(`${FIREBASE_DB_URL}/vexora/calls/${encodeURIComponent(cid)}.json`, { cache: 'no-store' });
+          const callData = await res.json();
+          if (!callData || !callData.offer) throw new Error('Offer не найден');
+
+          rtcPeer = createRtcConnection(cid, 'callee');
+          localStream.getTracks().forEach((t) => rtcPeer.addTrack(t, localStream));
+          await rtcPeer.setRemoteDescription(new RTCSessionDescription(callData.offer));
+          const answer = await rtcPeer.createAnswer();
+          await rtcPeer.setLocalDescription(answer);
+          await sendCallSignal(cid, { answer: answer.toJSON(), status: 'connected' });
+
+          toggleMuteBtn.classList.remove('hidden');
+          callStatus.textContent = 'Разговор';
+          startCallTimer();
+          startSignalingLoop(cid, 'callee');
+        } catch (_) {
+          callStatus.textContent = 'Нет доступа к микрофону';
+          setTimeout(() => hangupActiveCall(true), 1400);
+        }
+      });
+
+      incDeclineBtn.addEventListener('click', () => {
+        const cid = activeCallId;
+        hideIncomingCallNotif();
+        if (cid && cid !== 'bot_test_call' && !firebaseAuthBlocked) {
+          sendCallSignal(cid, { status: 'declined', endedAt: Date.now() }).catch(() => {});
+        }
+        activeCallId = null;
+        activeCallPeer = null;
+      });
+
+      toggleMuteBtn.addEventListener('click', () => {
+        if (!localStream) return;
+        isCallMuted = !isCallMuted;
+        localStream.getAudioTracks().forEach((t) => { t.enabled = !isCallMuted; });
+        toggleMuteBtn.textContent = isCallMuted ? '🔇' : '🎤';
+      });
+
+      startCallBtn.addEventListener('click', async () => {
+        if (!activePeer || !currentUser) return;
+        const peer = db.users[activePeer];
+        renderAvatar(callAvatarWrap, peer);
+        callName.textContent = peer ? (peer.nickname || peer.username) : activePeer;
+        callStatus.textContent = 'Исходящий вызов...';
+        clearInterval(callTimerInterval);
+        callTimerInterval = null;
+        callTimer.textContent = '00:00';
+        callModal.classList.remove('hidden');
+        callModal.classList.add('flex');
+        stopRingtone();
+
+        if (activePeer === 'vexora_bot') {
+          activeCallId = 'bot_test_call';
+          activeCallPeer = 'vexora_bot';
+          return;
+        }
+
+        if (firebaseAuthBlocked) {
+          callStatus.textContent = 'Firebase недоступен (401)';
+          return;
+        }
+
+        try {
+          localStream = await acquireMicrophone();
+          const callId = `${currentUser}__${activePeer}__${Date.now()}`;
+          activeCallId = callId;
+          activeCallPeer = activePeer;
+          rtcPeer = createRtcConnection(callId, 'caller');
+          localStream.getTracks().forEach((t) => rtcPeer.addTrack(t, localStream));
+          const offer = await rtcPeer.createOffer();
+          await rtcPeer.setLocalDescription(offer);
+          await fetch(`${FIREBASE_DB_URL}/vexora/calls/${encodeURIComponent(callId)}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              from: currentUser,
+              to: activePeer,
+              status: 'ringing',
+              offer: offer.toJSON(),
+              createdAt: Date.now()
+            })
+          });
+          toggleMuteBtn.classList.remove('hidden');
+          callStatus.textContent = 'Вызов...';
+          startSignalingLoop(callId, 'caller');
+        } catch (_) {
+          callStatus.textContent = 'Разрешите доступ к микрофону';
+          setTimeout(() => closeCallModal(), 1400);
+        }
+      });
+
+      endCallBtn.addEventListener('click', () => hangupActiveCall(true));
+
+      // ==================== ПРОФИЛЬ, НАСТРОЙКИ, БЕТА ====================
+      function loadProfileForm() {
+        if (!currentUser || !db.users[currentUser]) return;
+        const me = db.users[currentUser];
+        pendingAvatarData = me.avatar || '';
+        renderAvatar(profileAvatarPreview, me);
+        profileNickname.value = me.nickname || me.username;
+        profileUsername.value = me.displayUsername || me.username;
+        profilePassword.value = '';
+        profileStatus.classList.add('hidden');
+      }
+
+      openProfileBtn.addEventListener('click', () => switchPage('profile'));
+      navSettingsBtn.addEventListener('click', () => switchPage('settings'));
+      navProfileBtn.addEventListener('click', () => switchPage('profile'));
+      navBetaBtn.addEventListener('click', () => switchPage('beta'));
+      navHomeBtn.addEventListener('click', () => {
+        switchPage('home');
+        sidebarPanel.classList.remove('hidden');
+        if (currentDeviceMode === 'phone' || window.innerWidth < 768) {
+          chatPanel.classList.add('hidden');
+          chatPanel.classList.remove('flex');
+        }
+      });
+
+      forceSyncBtn.addEventListener('click', () => {
+        firebaseAuthBlocked = false;
+        syncFromFirebase().then(() => {
+          settingsStatus.textContent = firebaseAuthBlocked
+            ? 'Firebase вернул 401 (проверьте Rules в Firebase Console). Работаем локально.'
+            : 'База данных успешно синхронизирована!';
+          settingsStatus.classList.remove('hidden');
+          setTimeout(() => settingsStatus.classList.add('hidden'), 3000);
+        });
+      });
+
+      avatarFileInput.addEventListener('change', () => {
+        const file = avatarFileInput.files && avatarFileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          pendingAvatarData = String(reader.result || '');
+          profileAvatarPreview.innerHTML = `<img src="${pendingAvatarData}" alt="" class="w-full h-full object-cover" />`;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      removeAvatarBtn.addEventListener('click', () => {
+        pendingAvatarData = '';
+        const me = db.users[currentUser];
+        renderAvatar(profileAvatarPreview, { ...me, avatar: '' });
+      });
+
+      profileForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!currentUser || !db.users[currentUser]) return;
+        const newNick = (profileNickname.value || '').trim();
+        const newUsernameRaw = (profileUsername.value || '').trim().replace(/^@+/, '');
+        const newUsername = normalizeUsername(newUsernameRaw);
+        const newPass = profilePassword.value || '';
+
+        if (!newNick || newUsername.length < 2) {
+          profileStatus.textContent = 'Укажите никнейм и юзернейм (минимум 2 символа).';
+          profileStatus.className = 'text-xs rounded-xl px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200';
+          profileStatus.classList.remove('hidden');
+          return;
+        }
+
+        if (newUsername !== currentUser && db.users[newUsername]) {
+          profileStatus.textContent = 'Этот юзернейм уже занят.';
+          profileStatus.className = 'text-xs rounded-xl px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200';
+          profileStatus.classList.remove('hidden');
+          return;
+        }
+
+        const oldUser = db.users[currentUser];
+        const updatedUser = {
+          ...oldUser,
+          username: newUsername,
+          displayUsername: newUsernameRaw || newUsername,
+          nickname: newNick,
+          avatar: pendingAvatarData,
+          passwordHash: newPass.length >= 3 ? hashPassword(newPass) : oldUser.passwordHash
+        };
+
+        if (newUsername !== currentUser) {
+          delete db.users[currentUser];
+          db.users[newUsername] = updatedUser;
+
+          const newChats = {};
+          Object.entries(db.chats || {}).forEach(([cid, msgs]) => {
+            const parts = cid.split('__');
+            if (parts.includes(currentUser)) {
+              const other = parts[0] === currentUser ? parts[1] : parts[0];
+              const nextCid = getChatId(newUsername, other);
+              newChats[nextCid] = mergeChats({ [nextCid]: newChats[nextCid] }, { [nextCid]: msgs })[nextCid];
+            } else {
+              newChats[cid] = msgs;
+            }
+          });
+          db.chats = newChats;
+
+          if (activePeer === currentUser) activePeer = newUsername;
+          currentUser = newUsername;
+          try { localStorage.setItem(SESSION_KEY, currentUser); } catch (_) {}
+        } else {
+          db.users[currentUser] = updatedUser;
+        }
+
+        saveDB(db);
+        renderHeader();
+        renderChatList();
+        if (activePeer) renderMessages(true);
+
+        profilePassword.value = '';
+        profileStatus.textContent = 'Профиль сохранён!';
+        profileStatus.className = 'text-xs rounded-xl px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200';
+        profileStatus.classList.remove('hidden');
+      });
+
+      function generateBetaCredentials(nick) {
+        const clean = normalizeUsername(nick).replace(/[^a-z0-9_]/g, '') || 'tester';
+        let login = `beta_${clean}`;
+        let n = 1;
+        while (db.users[login]) login = `beta_${clean}_${n++}`;
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        return { login, password: `vx-beta-${rand}` };
+      }
+
+      function renderBetaList() {
+        const list = Array.isArray(db.betaTesters) ? db.betaTesters : [];
+        if (!list.length) {
+          betaList.innerHTML = '<div class="text-xs text-[#7b8a9e] p-3 rounded-xl bg-[#fafbfd] border border-[#dde3ec]">Бета-тестеров пока нет.</div>';
+          return;
+        }
+        betaList.innerHTML = list.map((item) => `
+          <div class="p-3.5 rounded-2xl bg-[#fafbfd] border border-[#dde3ec] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold text-[#0c2b54]">${escapeHtml(item.nickname)}</div>
+              <div class="text-xs text-[#5a6b82]">Логин: <span class="font-mono text-[#0c2b54]">@${escapeHtml(item.login)}</span> • Пароль: <span class="font-mono text-[#0c2b54]">${escapeHtml(item.password)}</span></div>
+            </div>
+            <div class="text-[11px] text-[#7b8a9e]">Добавил: ${escapeHtml(item.addedBy || currentUser)}</div>
+          </div>
+        `).join('');
+      }
+
+      betaForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nick = (betaNickInput.value || '').trim();
+        if (!nick) return;
+
+        const { login, password } = generateBetaCredentials(nick);
+        db.users[login] = {
+          username: login,
+          displayUsername: login,
+          nickname: nick,
+          passwordHash: hashPassword(password),
+          avatar: '',
+          bio: 'Бета-тестер Vexora',
+          online: false
+        };
+        if (!Array.isArray(db.betaTesters)) db.betaTesters = [];
+        db.betaTesters.unshift({
+          nickname: nick,
+          login,
+          password,
+          addedBy: currentUser || 'creator',
+          ts: Date.now()
+        });
+        saveDB(db);
+
+        betaNickInput.value = '';
+        betaStatus.textContent = `Создан бета-тестер «${nick}» — логин: @${login}, пароль: ${password}`;
+        betaStatus.classList.remove('hidden');
+        renderBetaList();
+        renderChatList();
+      });
+
+      syncFromFirebase().finally(() => {
+        ensureSystemUsers(db);
+        try {
+          const saved = localStorage.getItem(SESSION_KEY);
+          if (saved && db.users[saved]) enterApp(saved);
+        } catch (_) {}
+      });
+
+      setInterval(() => {
+        if (currentUser && !typingPeer) {
+          syncFromFirebase();
+          pollIncomingHumanCalls();
+        }
+      }, 2500);
+    })();
+  </script>
+</body>
+</html>
